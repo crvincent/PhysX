@@ -323,10 +323,10 @@ struct NvFlowCPU_Float4x4
 NV_FLOW_INLINE NvFlowCPU_Float4 NvFlowCPU_mul(const NvFlowCPU_Float4& x, const NvFlowCPU_Float4x4 A)
 {
     return NvFlowCPU_Float4(
-        { A.x.x * x.x + A.x.y * x.y + A.x.z * x.z + A.x.w * x.w },
-        { A.y.x * x.x + A.y.y * x.y + A.y.z * x.z + A.y.w * x.w },
-        { A.z.x * x.x + A.z.y * x.y + A.z.z * x.z + A.z.w * x.w },
-        { A.w.x * x.x + A.w.y * x.y + A.w.z * x.z + A.w.w * x.w }
+        A.x.x * x.x + A.x.y * x.y + A.x.z * x.z + A.x.w * x.w,
+        A.y.x * x.x + A.y.y * x.y + A.y.z * x.z + A.y.w * x.w,
+        A.z.x * x.x + A.z.y * x.y + A.z.z * x.z + A.z.w * x.w,
+        A.w.x * x.x + A.w.y * x.y + A.w.z * x.z + A.w.w * x.w
     );
 }
 

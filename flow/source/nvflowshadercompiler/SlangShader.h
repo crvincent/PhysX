@@ -45,6 +45,9 @@ struct ShaderDesc
 {
     const void* byteCode;
     uint64_t byteCodeSize;
+    uint32_t threadGroupSizeX;
+    uint32_t threadGroupSizeY;
+    uint32_t threadGroupSizeZ;
 };
 
 struct ShaderParameter
@@ -53,6 +56,8 @@ struct ShaderParameter
     SlangTypeKind typeKind;
     SlangResourceShape resourceShape;
     SlangResourceAccess access;
+    int bindingIndex;
+    int bindingSpace;
 };
 
 struct Shader

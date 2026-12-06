@@ -192,7 +192,9 @@ PNANOVDB_BUF_FORCE_INLINE void pnanovdb_buf_write_uint64(pnanovdb_buf_t buf, uin
 }
 #endif
 typedef uint32_t pnanovdb_grid_type_t;
+#ifndef PNANOVDB_GRID_TYPE_GET
 #define PNANOVDB_GRID_TYPE_GET(grid_typeIn, nameIn) pnanovdb_grid_type_constants[grid_typeIn].nameIn
+#endif
 #elif defined(PNANOVDB_BUF_HLSL)
 #if defined(PNANOVDB_ADDRESS_32)
 #define pnanovdb_buf_t StructuredBuffer<uint>
@@ -238,7 +240,9 @@ void pnanovdb_buf_write_uint64(pnanovdb_buf_t buf, uint64_t byte_offset, uint64_
 }
 #endif
 #define pnanovdb_grid_type_t uint
+#ifndef PNANOVDB_GRID_TYPE_GET
 #define PNANOVDB_GRID_TYPE_GET(grid_typeIn, nameIn) pnanovdb_grid_type_constants[grid_typeIn].nameIn
+#endif
 #elif defined(PNANOVDB_BUF_GLSL)
 struct pnanovdb_buf_t
 {
@@ -264,7 +268,9 @@ void pnanovdb_buf_write_uint64(pnanovdb_buf_t buf, uint byte_offset, uvec2 value
     // NOP, by default no write in HLSL
 }
 #define pnanovdb_grid_type_t uint
+#ifndef PNANOVDB_GRID_TYPE_GET
 #define PNANOVDB_GRID_TYPE_GET(grid_typeIn, nameIn) pnanovdb_grid_type_constants[grid_typeIn].nameIn
+#endif
 #endif
 
 // ------------------------------------------------ Basic Types -----------------------------------------------------------
@@ -1634,6 +1640,7 @@ struct pnanovdb_grid_type_constants_t
 };
 PNANOVDB_STRUCT_TYPEDEF(pnanovdb_grid_type_constants_t)
 
+#ifndef PNANOVDB_GRID_TYPE_CONSTANTS_CUSTOM
 // The following table with offsets will nedd to be updates as new GridTypes are added in NanoVDB.h
 PNANOVDB_STATIC_CONST pnanovdb_grid_type_constants_t pnanovdb_grid_type_constants[PNANOVDB_GRID_TYPE_END] =
 {
@@ -1665,6 +1672,7 @@ PNANOVDB_STATIC_CONST pnanovdb_grid_type_constants_t pnanovdb_grid_type_constant
 {28, 34, 40, 48, 52, 64,  48, 8, 20, 32,  8224, 8230, 8236, 8240, 8256, 270400,  1056, 1062, 1068, 1072, 1088, 33856,  80, 86, 92, 96, 128, 3200},
 {28, 29, 30, 32, 36, 64,  8, 8, 20, 32,  8224, 8225, 8228, 8232, 8256, 270400,  1056, 1057, 1060, 1064, 1088, 33856,  80, 81, 84, 88, 96, 608},
 };
+#endif
 
 // ------------------------------------------------ Basic Lookup -----------------------------------------------------------
 

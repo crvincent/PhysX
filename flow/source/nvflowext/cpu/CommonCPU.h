@@ -29,13 +29,18 @@
 
 #if defined(_WIN32)
 #include <Windows.h>
+#elif defined(__APPLE__)
 #else
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #include <dlfcn.h>
 #endif
 
+#if defined(__APPLE__)
+#include <stdlib.h>
+#else
 #include <malloc.h>
+#endif
 
 #define NV_FLOW_SWAPCHAIN_DESC 1
 

@@ -31,7 +31,7 @@
 
 #include <math.h>
 
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(__clang__)
 #define NV_FLOW_MATH_NONFINITE
 #else
 #define NV_FLOW_MATH_NONFINITE __attribute__((optimize("-fno-finite-math-only")))

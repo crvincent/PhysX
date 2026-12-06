@@ -114,7 +114,7 @@ struct NvFlowArray
         {
             new(newData + i) T();
         }
-        if (prerelease)
+        if (prerelease != nullptr)
         {
             prerelease(data + size, capacity - size);
         }
@@ -138,7 +138,7 @@ struct NvFlowArray
 
     ~NvFlowArray()
     {
-        if (prerelease)
+        if (prerelease != nullptr)
         {
             prerelease(data, capacity);
         }

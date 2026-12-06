@@ -26,6 +26,7 @@
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "SlangShader.h"
+#include "NvFlowContext.h"
 
 #include <slang.h>
 
@@ -46,10 +47,11 @@ public:
     bool compileFile(const char* source,
                      const char* destinaction,
                      const char* variableName,
+                     const char* dxcPath,
                      size_t numIncludePaths,
                      const char** includePaths,
-                     bool useVulkan = false);
-    bool compile(const char* codeString, std::vector<std::string> includePaths, bool useVulkan);
+                     NvFlowContextApi contextApi);
+    bool compile(const char* codeString, const char* dxcPath, std::vector<std::string> includePaths, NvFlowContextApi contextApi);
 
     std::vector<ShaderParameter> getShaderParameters() const
     {
@@ -60,9 +62,20 @@ public:
         return {};
     }
 
-private:
-    static const std::string kDxcPath;
+    NvFlowUint3 getThreadGroupSize() const
+    {
+        if (shader_)
+        {
+            return {
+                shader_->computeShader.threadGroupSizeX,
+                shader_->computeShader.threadGroupSizeY,
+                shader_->computeShader.threadGroupSizeZ
+            };
+        }
+        return {};
+    }
 
+private:
     Shader* shader_ = nullptr;
 };
 }

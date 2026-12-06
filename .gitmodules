@@ -1,0 +1,19 @@
+[submodule "flow/external/slang"]
+	path = flow/external/slang
+	url = https://github.com/shader-slang/slang.git
+	shallow = true
+[submodule "flow/external/dxc"]
+	path = flow/external/dxc
+	url = https://github.com/microsoft/DirectXShaderCompiler.git
+	shallow = true
+[submodule "flow/external/moltenvk"]
+	path = flow/external/moltenvk
+	url = https://github.com/KhronosGroup/MoltenVK.git
+	shallow = true
+[submodule "flow/external/glfw"]
+	path = flow/external/glfw
+	url = https://github.com/glfw/glfw.git
+	shallow = true
+[submodule "flow/external/vulkan"]
+	path = flow/external/vulkan
+	url = https://github.com/KhronosGroup/Vulkan-Headers.git

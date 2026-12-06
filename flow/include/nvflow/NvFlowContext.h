@@ -282,6 +282,7 @@ typedef struct NvFlowComputePipelineDesc
     NvFlowBindingDesc* bindingDescs;
 
     NvFlowBytecode bytecode;
+    NvFlowUint3 threadGroupSize;
 }NvFlowComputePipelineDesc;
 
 typedef struct NvFlowPassComputeParams

@@ -26,6 +26,9 @@
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "EditorCommon.h"
+#if defined(__APPLE__)
+#include "NvFlowCocoa.h"
+#endif
 
 GlfwLoader glfwLoader{};
 
@@ -50,6 +53,14 @@ int editorGlfw_init(App* ptr)
     {
         fprintf(stderr, "Failed to init GLFW\n");
         return 1;
+    }
+
+    if (!glfwLoader.p_glfwGetPrimaryMonitor())
+    {
+        fprintf(stderr, "GLFW found no display; continuing in headless mode\n");
+        glfwLoader.p_glfwTerminate();
+        GlfwLoader_destroy(&glfwLoader);
+        return 2;
     }
 
     glfwLoader.p_glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
@@ -87,6 +98,10 @@ void editorGlfw_getSwapchainDesc(App* ptr, NvFlowSwapchainDesc* outDesc)
 #if defined(_WIN32)
     swapchainDesc.hwnd = glfwLoader.p_glfwGetWin32Window(ptr->window);
     swapchainDesc.hinstance = (HINSTANCE)GetWindowLongPtr(swapchainDesc.hwnd, GWLP_HINSTANCE);
+#elif defined(__APPLE__)
+    swapchainDesc.view = NvFlowCocoa_getWindowView((void*)glfwLoader.p_glfwGetCocoaWindow(ptr->window));
+    swapchainDesc.width = ptr->windowWidth;
+    swapchainDesc.height = ptr->windowHeight;
 #else
     swapchainDesc.dpy = glfwLoader.p_glfwGetX11Display();
     swapchainDesc.window = glfwLoader.p_glfwGetX11Window(ptr->window);

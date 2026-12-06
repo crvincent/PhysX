@@ -42,6 +42,9 @@ struct Context
     NvFlowProcessList* processList = nullptr;
     const char* projectBase;
     const char* generatedBase;
+    const char* compilerPath;
+    const char* dxcPath;
+    const char* sourceRoot;
     NvFlowArray<const char*> includeDirs;
 };
 
@@ -63,7 +66,21 @@ char* includeDir(NvFlowPreprocessor* ptr, void* userdata, NvFlowUint64 numTokens
         args = NvFlowStringConcat(context->pool, args, "/");
     }
 
-    context->includeDirs.pushBack(args);
+    const char* relativeArgs = args;
+    while (relativeArgs[0] == '.' && relativeArgs[1] == '.' && relativeArgs[2] == '/')
+    {
+        relativeArgs += 3;
+    }
+
+    if (args[0] == '/')
+    {
+        context->includeDirs.pushBack(args);
+    }
+    else
+    {
+        context->includeDirs.pushBack(
+            NvFlowStringConcat3(context->pool, context->sourceRoot, "/", relativeArgs));
+    }
 
     return nullptr;
 }
@@ -107,29 +124,11 @@ char* computeShader(NvFlowPreprocessor* ptr, void* userdata, NvFlowUint64 numTok
         // Invalidate the old header file
         NvFlowTextFileRemove(writePath_h);
 
-#if defined(_WIN32)
-#    if defined(_DEBUG)
-        const char* compiler = "../../../_build/windows-x86_64/debug/nvflowshadercompiler.exe";
-#    else
-        const char* compiler = "../../../_build/windows-x86_64/release/nvflowshadercompiler.exe";
-#    endif
-#elif defined(__aarch64__)
-#    if defined(_DEBUG)
-        const char* compiler = "../../../_build/linux-aarch64/debug/nvflowshadercompiler";
-#    else
-        const char* compiler = "../../../_build/linux-aarch64/release/nvflowshadercompiler";
-#    endif
-#else
-#    if defined(_DEBUG)
-        const char* compiler = "../../../_build/linux-x86_64/debug/nvflowshadercompiler";
-#    else
-        const char* compiler = "../../../_build/linux-x86_64/release/nvflowshadercompiler";
-#    endif
-#endif
         NvFlowArray<const char*> processArgs;
-        processArgs.pushBack(compiler);
+        processArgs.pushBack(context->compilerPath);
         processArgs.pushBack(readFilePath);
         processArgs.pushBack(writeFilePath);
+        processArgs.pushBack(context->dxcPath);
 
         for (NvFlowUint i = 0; i < context->includeDirs.size; ++i)
         {
@@ -151,6 +150,16 @@ int main(int argc, char** argv)
     const char* generatedPath = argc > 1 ? argv[1] : nullptr;
 
     char* projectPath = argc > 2 ? NvFlowStringDup(pool, argv[2]) : nullptr;
+    const char* compilerPath = argc > 3 ? argv[3] : nullptr;
+    const char* dxcPath = argc > 4 ? argv[4] : "";
+    const char* sourceRoot = argc > 5 ? argv[5] : ".";
+
+    if (!generatedPath || !projectPath || !compilerPath)
+    {
+        fprintf(stderr, "Usage: nvflowshadertool <generated-dir> <project-file> <shader-compiler> [dxc-path] [source-root]\n");
+        NvFlowStringPoolDestroy(pool);
+        return 1;
+    }
 
     char* projectDir = nullptr;
     char* projectFile = nullptr;
@@ -184,6 +193,9 @@ int main(int argc, char** argv)
         context.processList = NvFlowProcessListCreate();
         context.projectBase = projectBase;
         context.generatedBase = generatedPathBase;
+        context.compilerPath = compilerPath;
+        context.dxcPath = dxcPath;
+        context.sourceRoot = sourceRoot;
 
         NvFlowPreprocessorFunction functions[2] = {
             { "includeDir", eNvFlowPreprocessorType_function, &context, includeDir, NV_FLOW_FALSE },

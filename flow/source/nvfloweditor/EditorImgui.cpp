@@ -337,6 +337,7 @@ void editorImgui_update(
         ImGui::SetNextWindowSize(ImVec2(overlayWidth, overlayHeight), ImGuiCond_Always);
 
         ImGui::Begin("Overlay");
+        ImGui::Text("Framerate: %.1f FPS (average %.1f)", app->frameRate, app->frameRateAverage);
         ImGui::Text("Active Blocks: %d\n", flow->activeBlockCount);
         ImGui::Text("Active Cells: %d\n", flow->activeBlockCount * flow->activeBlockDim.x * flow->activeBlockDim.y * flow->activeBlockDim.z);
         if (flow->activeBlockCountIsosurface > 0u)

@@ -255,11 +255,11 @@ void destroySwapchain(NvFlowSwapchain* swapchain)
     if (ptr->texture)
     {
         destroyTexture(cast(ptr->deviceQueue->context), ptr->texture);
-        ptr->texture;
+        ptr->texture = nullptr;
     }
 
 #if defined(_WIN32)
-#else
+#elif defined(__linux__)
     if (ptr->moduleX11)
     {
         NvFlowFreeLibrary(ptr->moduleX11);
@@ -276,6 +276,9 @@ void swapchain_getWindowSize(Swapchain* ptr, NvFlowUint* width, NvFlowUint* heig
     GetClientRect(ptr->desc.hwnd, &rc);
     *width = rc.right - rc.left;
     *height = rc.bottom - rc.top;
+#elif defined(__APPLE__)
+    *width = ptr->desc.width;
+    *height = ptr->desc.height;
 #else
     if (!ptr->moduleX11)
     {
@@ -294,6 +297,10 @@ void swapchain_getWindowSize(Swapchain* ptr, NvFlowUint* width, NvFlowUint* heig
 void resizeSwapchain(NvFlowSwapchain* swapchain, NvFlowUint width, NvFlowUint height)
 {
     auto ptr = cast(swapchain);
+#if defined(__APPLE__)
+    ptr->desc.width = width;
+    ptr->desc.height = height;
+#endif
 
     if (width != ptr->width ||
         height != ptr->height)
@@ -301,7 +308,7 @@ void resizeSwapchain(NvFlowSwapchain* swapchain, NvFlowUint width, NvFlowUint he
         if (ptr->texture)
         {
             destroyTexture(cast(ptr->deviceQueue->context), ptr->texture);
-            ptr->texture;
+            ptr->texture = nullptr;
         }
 
         swapchain_getWindowSize(ptr, &ptr->width, &ptr->height);
@@ -418,6 +425,8 @@ int presentSwapchain(NvFlowSwapchain* swapchain, NvFlowBool32 vsync, NvFlowUint6
     DeleteDC(dcMem);
     ReleaseDC(ptr->desc.hwnd, dc);
     DeleteObject(bitmap);
+#elif defined(__APPLE__)
+    return 0;
 #else
     if (!ptr->moduleX11)
     {

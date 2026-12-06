@@ -87,7 +87,6 @@ void bindingAllocatePerConfig(NvFlowShaderPreprocessor* ptr,
         bindingDesc.desc.bindingDesc.vulkan.descriptorCount = 1u; // TODO : array support proper
         bindingDesc.desc.bindingDesc.vulkan.set = 0u;
     }
-
     ptr->perConfigs[configIdx].bindingDescs.pushBack(bindingDesc);
 }
 
@@ -216,6 +215,8 @@ void extractResourceFromSlang(NvFlowShaderPreprocessor* ptr,
     pResource->descriptorType = typeDesc.descriptorType;
     pResource->dimension = typeDesc.dimension;
     pResource->isWrite = typeDesc.isWrite;
+    pResource->bindingIndex = shaderParam.bindingIndex;
+    pResource->bindingSpace = shaderParam.bindingSpace;
 }
 
 } /// Local namespace end
@@ -240,7 +241,7 @@ void NvFlowShaderPreprocessor_configure(NvFlowShaderPreprocessor* ptr, NvFlowCon
     ptr->tempStrViews.size = 0u;
 }
 
-void NvFlowShaderPreprocessorBuildShader(NvFlowShaderPreprocessor* ptr, const NvFlowShaderPreprocessorBuildParams* params)
+bool NvFlowShaderPreprocessorBuildShader(NvFlowShaderPreprocessor* ptr, const NvFlowShaderPreprocessorBuildParams* params)
 {
     NvFlowShaderPreprocessor_reset(ptr);
 
@@ -283,12 +284,18 @@ void NvFlowShaderPreprocessorBuildShader(NvFlowShaderPreprocessor* ptr, const Nv
 #else
     for (NvFlowUint64 passID = 0u; passID < slangPasses; passID++)
     {
-        NvFlowContextApi contextApi = passID == 0u ? eNvFlowContextApi_vulkan : eNvFlowContextApi_d3d12;
+        NvFlowContextApi contextApi;
+#if defined(_WIN32)
+        contextApi = passID == 0u ? eNvFlowContextApi_vulkan : eNvFlowContextApi_d3d12;
+#else
+        contextApi = eNvFlowContextApi_vulkan;
+#endif
 
         NvFlowShaderPreprocessor_configure(ptr, NvFlowContextConfig{ contextApi });
 
+        const char* variantName = passID == 0u ? "_vulkan" : "_d3d12";
         const char* writeFileLessExtensionVariant =
-            NvFlowStringConcat(ptr->stringPool, writeFileLessExtension, passID == 0u ? "_vulkan" : "_d3d12");
+            NvFlowStringConcat(ptr->stringPool, writeFileLessExtension, variantName);
 
         // Output path with '_vulkan' or '_d3d12' config
         char* writePath_hlsl_h = NvFlowStringConcat3(ptr->stringPool, writeDir, writeFileLessExtensionVariant, ".hlsl.h");
@@ -296,7 +303,11 @@ void NvFlowShaderPreprocessorBuildShader(NvFlowShaderPreprocessor* ptr, const Nv
         ptr->perConfig->bytecodeHeaderFilename =
             NvFlowStringConcat(ptr->stringPool, writeFileLessExtensionVariant, ".hlsl.h");
 
-        char* variableName = NvFlowStringConcat(ptr->stringPool, writeFileLessExtensionVariant, "_hlsl");
+        char* variableName = NvFlowStringConcat(
+            ptr->stringPool,
+            writeFileLessExtensionVariant,
+            "_hlsl"
+        );
         ptr->perConfig->bytecodeVariableName = variableName;
 
 #endif
@@ -306,21 +317,28 @@ void NvFlowShaderPreprocessorBuildShader(NvFlowShaderPreprocessor* ptr, const Nv
             NvFlowTextFileRemove(writePath_hlsl_h);
 
             // Slang compilation
-#if defined(_WIN32) && !defined(SLANG_DEBUG_OUTPUT)
-            bool useVulkan = ptr->perConfig->config.api == eNvFlowContextApi_vulkan;
-#else
-            bool useVulkan = true;
-#endif
-            runHeaderPass |= slangCompiler.compileFile(readPath, writePath_hlsl_h, variableName,
-                                                       size_t(params->numIncludePaths), params->includePaths, useVulkan);
+            if (!slangCompiler.compileFile(readPath, writePath_hlsl_h, variableName,
+                                           params->dxcPath,
+                                           size_t(params->numIncludePaths), params->includePaths,
+                                           ptr->perConfig->config.api))
+            {
+                NvFlowShaderPreprocessor_reset(ptr);
+                return false;
+            }
+            runHeaderPass = true;
         }
     }
 
 #ifdef SLANG_DEBUG_OUTPUT
-    return;
+    return true;
 #endif
 
     // Create resources (slang reflection was copied after successful compilation)
+    for (NvFlowUint64 configIdx = 0u; configIdx < ptr->perConfigs.size; configIdx++)
+    {
+        ptr->perConfigs[configIdx].threadGroupSize = slangCompiler.getThreadGroupSize();
+    }
+
     const auto& shaderParameters = slangCompiler.getShaderParameters();
     for (const auto& shaderParam : shaderParameters)
     {
@@ -350,4 +368,5 @@ void NvFlowShaderPreprocessorBuildShader(NvFlowShaderPreprocessor* ptr, const Nv
 
     // reset to invalidate external string views
     NvFlowShaderPreprocessor_reset(ptr);
+    return true;
 }

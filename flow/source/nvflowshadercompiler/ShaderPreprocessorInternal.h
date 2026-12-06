@@ -43,6 +43,8 @@ struct NvFlowShaderPreprocessorResource
     NvFlowDescriptorType descriptorType = eNvFlowDescriptorType_unknown;
     NvFlowUint64 dimension = 0u;
     NvFlowBool32 isWrite = NV_FLOW_FALSE;
+    int bindingIndex = 0;
+    int bindingSpace = 0;
 };
 
 struct NvFlowShaderPreprocessorBindingDesc
@@ -57,6 +59,7 @@ struct NvFlowShaderPreprocessorPerConfig
     NvFlowContextConfig config;
     const char* bytecodeVariableName;
     const char* bytecodeHeaderFilename;
+    NvFlowUint3 threadGroupSize;
     NvFlowArray<NvFlowShaderPreprocessorBindingDesc> bindingDescs;
 };
 

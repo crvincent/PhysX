@@ -125,8 +125,7 @@ namespace NvFlowCPU
 
         DeviceQueue* deviceQueue = nullptr;
 
-#if defined(_WIN32)
-#else
+#if defined(__linux__)
         void* moduleX11 = nullptr;
         decltype(&XGetWindowAttributes) p_XGetWindowAttributes = nullptr;
         decltype(&XCreateImage) p_XCreateImage = nullptr;

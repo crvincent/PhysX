@@ -45,7 +45,12 @@ NvFlowDeviceManager* createDeviceManager(NvFlowBool32 enableValidationOnDebugBui
 {
     auto ptr = new DeviceManager();
 
-    ptr->vulkan_module = NvFlowLoadLibrary("vulkan-1.dll", "libvulkan.so.1");
+    ptr->vulkan_module =
+#if defined(__APPLE__)
+        NvFlowLoadLibrary("libMoltenVK.dylib", "libMoltenVK.dylib");
+#else
+        NvFlowLoadLibrary("vulkan-1.dll", "libvulkan.so.1");
+#endif
 
     auto getInstanceProcAddr = (PFN_vkGetInstanceProcAddr)NvFlowGetProcAddress(ptr->vulkan_module, "vkGetInstanceProcAddr");
 
@@ -372,10 +377,15 @@ NvFlowDeviceSemaphore* createSemaphore(NvFlowDevice* device)
     exportSemaphoreCreateInfo.sType = VK_STRUCTURE_TYPE_EXPORT_SEMAPHORE_CREATE_INFO_KHR;
 #if defined(_WIN32)
     exportSemaphoreCreateInfo.handleTypes = VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_WIN32_BIT_KHR;
-#else
+#elif defined(__linux__)
     exportSemaphoreCreateInfo.handleTypes = VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_FD_BIT_KHR;
+#else
+    exportSemaphoreCreateInfo.handleTypes = 0;
 #endif
-    semaphoreCreateInfo.pNext = &exportSemaphoreCreateInfo;
+    if (exportSemaphoreCreateInfo.handleTypes)
+    {
+        semaphoreCreateInfo.pNext = &exportSemaphoreCreateInfo;
+    }
 
     ptr->device->loader.vkCreateSemaphore(
         ptr->device->vulkanDevice, &semaphoreCreateInfo, nullptr, &ptr->semaphoreVk);
@@ -410,7 +420,7 @@ void getSemaphoreExternalHandle(NvFlowDeviceSemaphore* semaphore, void* dstHandl
     {
         memcpy(dstHandle, &handle, sizeof(handle));
     }
-#else
+#elif defined(__linux__)
     int fd = 0;
     VkSemaphoreGetFdInfoKHR handleInfo = {};
     handleInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_GET_FD_INFO_KHR;
@@ -438,7 +448,7 @@ void closeSemaphoreExternalHandle(NvFlowDeviceSemaphore* semaphore, const void* 
 
         CloseHandle(handle);
     }
-#else
+#elif defined(__linux__)
     int fd = 0;
     if (srcHandleSize >= sizeof(fd))
     {
@@ -741,6 +751,12 @@ NvFlowSwapchain* createSwapchain(NvFlowDeviceQueue* queue, const NvFlowSwapchain
     surfaceCreateInfo.hwnd = ptr->desc.hwnd;
 
     instanceLoader->vkCreateWin32SurfaceKHR(device->deviceManager->vulkanInstance, &surfaceCreateInfo, nullptr, &ptr->surfaceVulkan);
+#elif defined(__APPLE__)
+    VkMacOSSurfaceCreateInfoMVK surfaceCreateInfo = {};
+    surfaceCreateInfo.sType = VK_STRUCTURE_TYPE_MACOS_SURFACE_CREATE_INFO_MVK;
+    surfaceCreateInfo.pView = ptr->desc.view;
+
+    instanceLoader->vkCreateMacOSSurfaceMVK(device->deviceManager->vulkanInstance, &surfaceCreateInfo, nullptr, &ptr->surfaceVulkan);
 #else
     VkXlibSurfaceCreateInfoKHR surfaceCreateInfo = {};
     surfaceCreateInfo.sType = VK_STRUCTURE_TYPE_XLIB_SURFACE_CREATE_INFO_KHR;
@@ -779,8 +795,7 @@ void destroySwapchain(NvFlowSwapchain* swapchain)
         ptr->surfaceVulkan = VK_NULL_HANDLE;
     }
 
-#if defined(_WIN32)
-#else
+#if defined(__linux__)
     if (ptr->moduleX11)
     {
         NvFlowFreeLibrary(ptr->moduleX11);
@@ -797,6 +812,9 @@ void swapchain_getWindowSize(Swapchain* ptr, NvFlowUint* width, NvFlowUint* heig
     GetClientRect(ptr->desc.hwnd, &rc);
     *width = rc.right - rc.left;
     *height = rc.bottom - rc.top;
+#elif defined(__APPLE__)
+    *width = ptr->desc.width;
+    *height = ptr->desc.height;
 #else
     if (!ptr->moduleX11)
     {
@@ -956,6 +974,10 @@ void swapchain_destroySwapchain(Swapchain* ptr)
 void resizeSwapchain(NvFlowSwapchain* swapchain, NvFlowUint width, NvFlowUint height)
 {
     auto ptr = cast(swapchain);
+#if defined(__APPLE__)
+    ptr->desc.width = width;
+    ptr->desc.height = height;
+#endif
 
     if (ptr->valid)
     {

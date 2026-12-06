@@ -49,7 +49,7 @@
 
 #include "EditorCommon.h"
 
-int testStandaloneMode();
+int testStandaloneMode(NvFlowContextApi contextApi);
 
 void printError(const char* str, void* userdata)
 {
@@ -61,7 +61,13 @@ int init(App* ptr)
     // initialize GLFW
     if (!ptr->headless)
     {
-        if (editorGlfw_init(ptr))
+        const int glfwResult = editorGlfw_init(ptr);
+        if (glfwResult == 2)
+        {
+            ptr->headless = NV_FLOW_TRUE;
+            ptr->compute.headless = NV_FLOW_TRUE;
+        }
+        else if (glfwResult)
         {
             return 1;
         }
@@ -70,7 +76,10 @@ int init(App* ptr)
     // initialize graphics
     {
         NvFlowSwapchainDesc swapchainDesc = {};
-        editorGlfw_getSwapchainDesc(ptr, &swapchainDesc);
+        if (!ptr->headless)
+        {
+            editorGlfw_getSwapchainDesc(ptr, &swapchainDesc);
+        }
 
         editorCompute_init(&ptr->compute, &swapchainDesc, ptr->headless);
 
@@ -121,6 +130,8 @@ int init(App* ptr)
         appTimerInit(&ptr->flowTimerCPU);
         appTimerInit(&ptr->imguiTimerCPU);
         appTimerInit(&ptr->presentTimerCPU);
+        appTimerInit(&ptr->frameTimerCPU);
+        appTimerBegin(&ptr->frameTimerCPU);
     }
 
     return 0;
@@ -128,6 +139,22 @@ int init(App* ptr)
 
 int update(App* ptr)
 {
+    appTimerEnd(&ptr->frameTimerCPU);
+    float frameTime = 0.f;
+    if (appTimerGetResults(&ptr->frameTimerCPU, &frameTime) && frameTime > 0.f)
+    {
+        float frameRate = 1.f / frameTime;
+        ptr->frameRate = ptr->frameRate > 0.f ?
+            0.9f * ptr->frameRate + 0.1f * frameRate :
+            frameRate;
+        ptr->frameTimeAccum += frameTime;
+        ptr->frameTimeCount++;
+        ptr->frameRateAverage =
+            float(ptr->frameTimeCount) / ptr->frameTimeAccum;
+    }
+
+    appTimerBegin(&ptr->frameTimerCPU);
+
     // fixed dt for the moment
     float deltaTime = 1.f / 60.f;
 
@@ -335,11 +362,18 @@ void destroy(App* ptr)
 
     NvFlowLogPrint_t logPrint = ptr->compute.contextInterface.getLogPrint(context);
 
+    if (ptr->frameRateAverage > 0.f)
+    {
+        logPrint(eNvFlowLogLevel_info, "Average Framerate = %.2f FPS over %u frames",
+            ptr->frameRateAverage, ptr->frameTimeCount);
+    }
+
     // destroy profiling
     {
         appTimerDestroy(&ptr->flowTimerCPU);
         appTimerDestroy(&ptr->imguiTimerCPU);
         appTimerDestroy(&ptr->presentTimerCPU);
+        appTimerDestroy(&ptr->frameTimerCPU);
 
         if (ptr->compute.perflog)
         {
@@ -397,6 +431,7 @@ int main(int argc, char** argv)
     {
         if (strcmp(argv[argIdx], "--headless") == 0)
         {
+            app.headless = NV_FLOW_TRUE;
             app.compute.headless = NV_FLOW_TRUE;
         }
         else if (strcmp(argv[argIdx], "--vulkan") == 0)
@@ -447,6 +482,13 @@ int main(int argc, char** argv)
                 app.flow.cellsizeOverride = (float)atof(argv[argIdx]);
             }
         }
+        else if (strcmp(argv[argIdx], "--performance") == 0)
+        {
+            if (app.flow.cellsizeOverride == 0.f)
+            {
+                app.flow.cellsizeOverride = 1.25f;
+            }
+        }
         else if (strcmp(argv[argIdx], "--smallblocks") == 0)
         {
             app.flow.smallBlocksOverride = NV_FLOW_TRUE;
@@ -465,7 +507,14 @@ int main(int argc, char** argv)
         }
         else if (strcmp(argv[argIdx], "--standalone") == 0)
         {
-            return testStandaloneMode();
+            for (int standaloneArgIdx = 0; standaloneArgIdx < argc; standaloneArgIdx++)
+            {
+                if (strcmp(argv[standaloneArgIdx], "--vulkan") == 0)
+                    app.compute.contextApi = eNvFlowContextApi_vulkan;
+                else if (strcmp(argv[standaloneArgIdx], "--cpu") == 0)
+                    app.compute.contextApi = eNvFlowContextApi_cpu;
+            }
+            return testStandaloneMode(app.compute.contextApi);
         }
     }
 

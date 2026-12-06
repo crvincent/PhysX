@@ -39,9 +39,10 @@ struct NvFlowShaderPreprocessorBuildParams
 {
     const char* readPath;
     const char* writePath;
+    const char* dxcPath;
     NvFlowUint64 numIncludePaths;
     const char** includePaths;
 };
 
-void NvFlowShaderPreprocessorBuildShader(NvFlowShaderPreprocessor* preprocessor,
+bool NvFlowShaderPreprocessorBuildShader(NvFlowShaderPreprocessor* preprocessor,
                                          const NvFlowShaderPreprocessorBuildParams* params);

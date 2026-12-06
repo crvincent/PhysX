@@ -3749,6 +3749,10 @@ struct NvFlowSwapchainDesc
 #if defined(_WIN32)
     HINSTANCE hinstance;
     HWND hwnd;
+#elif defined(__APPLE__)
+    void* view;
+    NvFlowUint width;
+    NvFlowUint height;
 #else
     Display* dpy;
     Window window;

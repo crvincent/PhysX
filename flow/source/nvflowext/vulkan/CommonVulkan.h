@@ -29,17 +29,20 @@
 
 #if defined(_WIN32)
 #define VK_USE_PLATFORM_WIN32_KHR 1
+#elif defined(__APPLE__)
+#define VK_USE_PLATFORM_MACOS_MVK 1
 #else
 #define VK_USE_PLATFORM_XLIB_KHR 1
 #endif
 
-#include <vulkan.h>
+#include <vulkan/vulkan.h>
 
 #if defined(_WIN32)
 #include <Windows.h>
 #else
 #include <dlfcn.h>
 #endif
+#include <string.h>
 
 #define NV_FLOW_SWAPCHAIN_DESC 1
 

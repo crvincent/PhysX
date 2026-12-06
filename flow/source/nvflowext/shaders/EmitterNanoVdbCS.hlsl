@@ -32,6 +32,7 @@
 ConstantBuffer<EmitterNanoVdbCS_Params> gParams;
 
 StructuredBuffer<uint> gTable;
+StructuredBuffer<uint> gridTypeConstants;
 
 StructuredBuffer<uint> arraysIn;
 
@@ -104,10 +105,17 @@ void pnanovdb_buf_write_uint64(pnanovdb_buf_t buf, uint byte_offset, uint2 value
     // NOP, write disable
 }
 #define pnanovdb_grid_type_t uint
-#define PNANOVDB_GRID_TYPE_GET(grid_typeIn, nameIn) pnanovdb_grid_type_constants[grid_typeIn].nameIn
+#include "NvFlowNanoVdbConstants.hlsli"
 
 #include "PNanoVDB.h"
 
+#if defined(NV_FLOW_VULKAN)
+#define NV_FLOW_NANOVDB_NOINLINE [noinline]
+#else
+#define NV_FLOW_NANOVDB_NOINLINE
+#endif
+
+NV_FLOW_NANOVDB_NOINLINE
 float getFloatAtIjk(pnanovdb_grid_type_t grid_type, pnanovdb_buf_t buf, pnanovdb_root_handle_t root, int3 ijk)
 {
     float value = 0.f;
@@ -153,6 +161,7 @@ float getFloatAtIjk(pnanovdb_grid_type_t grid_type, pnanovdb_buf_t buf, pnanovdb
     return value;
 }
 
+NV_FLOW_NANOVDB_NOINLINE
 float getFloat(pnanovdb_buf_t buf, float4 worldPos)
 {
     pnanovdb_grid_handle_t grid = { pnanovdb_address_null() };
@@ -166,6 +175,7 @@ float getFloat(pnanovdb_buf_t buf, float4 worldPos)
     return getFloatAtIjk(grid_type, buf, root, ijk);
 }
 
+NV_FLOW_NANOVDB_NOINLINE
 float3 getFloat3(pnanovdb_buf_t buf, float4 worldPos)
 {
     pnanovdb_grid_handle_t grid = { pnanovdb_address_null() };
@@ -177,7 +187,7 @@ float3 getFloat3(pnanovdb_buf_t buf, float4 worldPos)
     int3 ijk = NvFlowFloor_i(indexf);
 
     float3 value = float3(0.f, 0.f, 0.f);
-    pnanovdb_address_t address;
+    pnanovdb_address_t address = pnanovdb_address_null();
     if (grid_type == PNANOVDB_GRID_TYPE_VEC3F)
     {
         address = pnanovdb_root_get_value_address(PNANOVDB_GRID_TYPE_VEC3F, buf, root, ijk);
@@ -192,6 +202,7 @@ float3 getFloat3(pnanovdb_buf_t buf, float4 worldPos)
     return value;
 }
 
+NV_FLOW_NANOVDB_NOINLINE
 float4 getRgba8(pnanovdb_buf_t buf, float4 worldPos)
 {
     pnanovdb_grid_handle_t grid = { pnanovdb_address_null() };
@@ -223,6 +234,7 @@ float4 getRgba8(pnanovdb_buf_t buf, float4 worldPos)
     return value;
 }
 
+NV_FLOW_NANOVDB_NOINLINE
 float getFloatInterpolated(pnanovdb_buf_t buf, float4 worldPos)
 {
     pnanovdb_grid_handle_t grid = { pnanovdb_address_null() };

@@ -112,10 +112,15 @@ char* NvFlowShaderPreprocessor_headerGen(NvFlowShaderPreprocessor* ptr, const ch
                 const char* entryName = perConfig->bytecodeVariableName;
                 printTempStr(ptr,
                              "\t\tdesc.numBindingDescs = %d;\n"
+                             "\t\tdesc.threadGroupSize = { %d, %d, %d };\n"
                              "\t\tdesc.bindingDescs = bindingDescs;\n"
                              "\t\tdesc.bytecode.data = %s;\n"
                              "\t\tdesc.bytecode.sizeInBytes = sizeof(%s);\n",
-                             perConfig->bindingDescs.size, entryName, entryName);
+                             perConfig->bindingDescs.size,
+                             perConfig->threadGroupSize.x,
+                             perConfig->threadGroupSize.y,
+                             perConfig->threadGroupSize.z,
+                             entryName, entryName);
                 printTempStr(ptr, "\t}\n");
             }
         }

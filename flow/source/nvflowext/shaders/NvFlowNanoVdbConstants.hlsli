@@ -1,0 +1,32 @@
+#define PNANOVDB_GRID_TYPE_root_off_background 0u
+#define PNANOVDB_GRID_TYPE_root_off_min 1u
+#define PNANOVDB_GRID_TYPE_root_off_max 2u
+#define PNANOVDB_GRID_TYPE_root_off_ave 3u
+#define PNANOVDB_GRID_TYPE_root_off_stddev 4u
+#define PNANOVDB_GRID_TYPE_root_size 5u
+#define PNANOVDB_GRID_TYPE_value_stride_bits 6u
+#define PNANOVDB_GRID_TYPE_table_stride 7u
+#define PNANOVDB_GRID_TYPE_root_tile_off_value 8u
+#define PNANOVDB_GRID_TYPE_root_tile_size 9u
+#define PNANOVDB_GRID_TYPE_upper_off_min 10u
+#define PNANOVDB_GRID_TYPE_upper_off_max 11u
+#define PNANOVDB_GRID_TYPE_upper_off_ave 12u
+#define PNANOVDB_GRID_TYPE_upper_off_stddev 13u
+#define PNANOVDB_GRID_TYPE_upper_off_table 14u
+#define PNANOVDB_GRID_TYPE_upper_size 15u
+#define PNANOVDB_GRID_TYPE_lower_off_min 16u
+#define PNANOVDB_GRID_TYPE_lower_off_max 17u
+#define PNANOVDB_GRID_TYPE_lower_off_ave 18u
+#define PNANOVDB_GRID_TYPE_lower_off_stddev 19u
+#define PNANOVDB_GRID_TYPE_lower_off_table 20u
+#define PNANOVDB_GRID_TYPE_lower_size 21u
+#define PNANOVDB_GRID_TYPE_leaf_off_min 22u
+#define PNANOVDB_GRID_TYPE_leaf_off_max 23u
+#define PNANOVDB_GRID_TYPE_leaf_off_ave 24u
+#define PNANOVDB_GRID_TYPE_leaf_off_stddev 25u
+#define PNANOVDB_GRID_TYPE_leaf_off_table 26u
+#define PNANOVDB_GRID_TYPE_leaf_size 27u
+
+#define PNANOVDB_GRID_TYPE_CONSTANTS_CUSTOM
+#define PNANOVDB_GRID_TYPE_GET(gridType, fieldName) \
+    gridTypeConstants[(gridType) * 28u + PNANOVDB_GRID_TYPE_##fieldName]

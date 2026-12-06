@@ -134,6 +134,7 @@ namespace
 
         NvFlowUploadBuffer constantBuffer = {};
         NvFlowUploadBuffer dummyBuffer = {};
+        NvFlowUploadBuffer gridTypeConstantsBuffer = {};
         NvFlowArrayBuffer arrayBuffer = {};
         NvFlowArrayPointer<EmitterNanoVdbCache*> caches;
         NvFlowArrayPointer<EmitterNanoVdbInteropCache*> interopCaches;
@@ -176,6 +177,25 @@ namespace
 
         NvFlowUploadBuffer_init(&ptr->contextInterface, in->context, &ptr->constantBuffer, eNvFlowBufferUsage_constantBuffer, eNvFlowFormat_unknown, 0u);
         NvFlowUploadBuffer_init(&ptr->contextInterface, in->context, &ptr->dummyBuffer, eNvFlowBufferUsage_bufferCopySrc | eNvFlowBufferUsage_structuredBuffer, eNvFlowFormat_unknown, sizeof(NvFlowUint));
+        NvFlowUploadBuffer_init(
+            &ptr->contextInterface,
+            in->context,
+            &ptr->gridTypeConstantsBuffer,
+            eNvFlowBufferUsage_bufferCopySrc | eNvFlowBufferUsage_structuredBuffer,
+            eNvFlowFormat_unknown,
+            sizeof(NvFlowUint));
+
+        constexpr NvFlowUint64 gridTypeConstantsSizeInBytes =
+            sizeof(pnanovdb_grid_type_constants);
+        void* gridTypeConstants =
+            NvFlowUploadBuffer_map(in->context, &ptr->gridTypeConstantsBuffer, gridTypeConstantsSizeInBytes);
+        memcpy(gridTypeConstants, pnanovdb_grid_type_constants, gridTypeConstantsSizeInBytes);
+        NvFlowUploadBuffer_unmapDevice(
+            in->context,
+            &ptr->gridTypeConstantsBuffer,
+            0u,
+            gridTypeConstantsSizeInBytes,
+            "nanovdb_grid_type_constants");
 
         NvFlowArrayBuffer_init(&ptr->contextInterface, in->context, &ptr->arrayBuffer, eNvFlowBufferUsage_bufferCopySrc | eNvFlowBufferUsage_structuredBuffer, eNvFlowFormat_unknown, sizeof(NvFlowUint));
 
@@ -204,6 +224,7 @@ namespace
         NvFlowArrayBuffer_destroy(in->context, &ptr->arrayBuffer);
 
         NvFlowUploadBuffer_destroy(in->context, &ptr->dummyBuffer);
+        NvFlowUploadBuffer_destroy(in->context, &ptr->gridTypeConstantsBuffer);
         NvFlowUploadBuffer_destroy(in->context, &ptr->constantBuffer);
 
         ptr->contextInterface.destroySampler(in->context, ptr->samplerLinear);
@@ -830,12 +851,17 @@ namespace
         }
 
         NvFlowBufferTransient* dummyTransient = NvFlowUploadBuffer_getDevice(in->context, &ptr->dummyBuffer, PNANOVDB_GRID_SIZE);
+        NvFlowBufferTransient* gridTypeConstantsTransient = NvFlowUploadBuffer_getDevice(
+            in->context,
+            &ptr->gridTypeConstantsBuffer,
+            sizeof(pnanovdb_grid_type_constants));
 
         for (NvFlowUint64 batchIdx = 0u; batchIdx < batches.size; batchIdx++)
         {
             EmitterNanoVdbCS_PassParams passParams = {};
             passParams.gParams = batches[batchIdx].globalTransient;
             passParams.gTable = in->value.sparseBuffer;
+            passParams.gridTypeConstants = gridTypeConstantsTransient;
             passParams.arraysIn = arraysTransient;
             passParams.interopDistances = interopDistances ? interopDistances : dummyTransient;
             passParams.interopVelocities = interopVelocities ? interopVelocities : dummyTransient;

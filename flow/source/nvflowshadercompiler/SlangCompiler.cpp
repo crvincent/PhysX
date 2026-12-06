@@ -41,8 +41,6 @@
 
 namespace nvflow
 {
-const std::string SlangCompiler::kDxcPath = "../../../external/dxc/bin/dxcompiler";
-
 SlangCompiler::~SlangCompiler()
 {
     if (shader_)
@@ -54,9 +52,10 @@ SlangCompiler::~SlangCompiler()
 bool SlangCompiler::compileFile(const char* sourceFile,
                                 const char* destinationFile,
                                 const char* variableName,
+                                const char* dxcPath,
                                 size_t numIncludePaths,
                                 const char** includePaths,
-                                bool useVulkan)
+                                NvFlowContextApi contextApi)
 {
     std::ifstream inFile(sourceFile);
     if (!inFile)
@@ -74,7 +73,7 @@ bool SlangCompiler::compileFile(const char* sourceFile,
         includePathsString.push_back(includePaths[i]);
     }
 
-    if (!compile(code.c_str(), includePathsString, useVulkan) && !shader_)
+    if (!compile(code.c_str(), dxcPath, includePathsString, contextApi))
     {
         printf("Slang shader compilation of '%s' failed\n", variableName);
         return false;
@@ -120,7 +119,7 @@ bool SlangCompiler::compileFile(const char* sourceFile,
     return true;
 }
 
-bool SlangCompiler::compile(const char* codeString, std::vector<std::string> includePaths, bool useVulkan)
+bool SlangCompiler::compile(const char* codeString, const char* dxcPath, std::vector<std::string> includePaths, NvFlowContextApi contextApi)
 {
     if (shader_)
     {
@@ -131,9 +130,9 @@ bool SlangCompiler::compile(const char* codeString, std::vector<std::string> inc
 
     Slang::ComPtr<slang::IGlobalSession> slangSession(spCreateSession(NULL));
 
-    if (!useVulkan)
+    if (contextApi == eNvFlowContextApi_d3d12 && dxcPath && dxcPath[0])
     {
-        slangSession->setDownstreamCompilerPath(SLANG_PASS_THROUGH_DXC, kDxcPath.c_str());
+        slangSession->setDownstreamCompilerPath(SLANG_PASS_THROUGH_DXC, dxcPath);
     }
 
     SlangCompileRequest* slangRequest = spCreateCompileRequest(slangSession);
@@ -163,7 +162,7 @@ bool SlangCompiler::compile(const char* codeString, std::vector<std::string> inc
 
     spSetMatrixLayoutMode(slangRequest, SLANG_MATRIX_LAYOUT_COLUMN_MAJOR);
 
-    if (useVulkan)
+    if (contextApi == eNvFlowContextApi_vulkan)
     {
 #ifdef ASM_DEBUG_OUTPUT
         int targetIndex = spAddCodeGenTarget(slangRequest, SLANG_SPIRV_ASM);
@@ -174,7 +173,7 @@ bool SlangCompiler::compile(const char* codeString, std::vector<std::string> inc
 #endif
         spSetTargetProfile(slangRequest, targetIndex, spFindProfile(slangSession, "sm_5_1"));
     }
-    else
+    else if (contextApi == eNvFlowContextApi_d3d12)
     {
 #ifdef ASM_DEBUG_OUTPUT
         int targetIndex = spAddCodeGenTarget(slangRequest, SLANG_DXIL_ASM);
@@ -185,9 +184,14 @@ bool SlangCompiler::compile(const char* codeString, std::vector<std::string> inc
 #endif
         spSetTargetProfile(slangRequest, targetIndex, spFindProfile(slangSession, "sm_6_0"));
     }
+    std::string targetCode = codeString;
+    if (contextApi == eNvFlowContextApi_vulkan)
+    {
+        targetCode.insert(0, "#define NV_FLOW_VULKAN 1\n");
+    }
 
     int translationUnitIndex = spAddTranslationUnit(slangRequest, SLANG_SOURCE_LANGUAGE_HLSL, nullptr);
-    spAddTranslationUnitSourceString(slangRequest, translationUnitIndex, "shader.hlsl", codeString);
+    spAddTranslationUnitSourceString(slangRequest, translationUnitIndex, "shader.hlsl", targetCode.c_str());
 
     const char entryPointName[] = "main";
     int computeIndex = spAddEntryPoint(slangRequest, translationUnitIndex, entryPointName, SLANG_STAGE_COMPUTE);
@@ -216,6 +220,9 @@ bool SlangCompiler::compile(const char* codeString, std::vector<std::string> inc
 
     // Use reflection to get shader parameters
     auto reflection = (slang::ShaderReflection*)spGetReflection(slangRequest);
+    auto entryPointReflection = reflection->getEntryPointByIndex(0);
+    SlangUInt threadGroupSize[3] = {};
+    entryPointReflection->getComputeThreadGroupSize(3, threadGroupSize);
     uint32_t parameterCount = reflection->getParameterCount();
     shader_->parameters.clear();
     for (uint32_t i = 0; i != parameterCount; i++)
@@ -226,13 +233,23 @@ bool SlangCompiler::compile(const char* codeString, std::vector<std::string> inc
         const auto shape = parameter->getType()->getResourceShape();
         const auto access = parameter->getType()->getResourceAccess();
 
-        shader_->parameters.push_back({ name, typeKind, shape, access });
+        shader_->parameters.push_back({
+            name,
+            typeKind,
+            shape,
+            access,
+            (int)parameter->getBindingIndex(),
+            (int)parameter->getBindingSpace()
+        });
     }
 
     // Get shader
     ISlangBlob* computeShaderBlob = nullptr;
     spGetEntryPointCodeBlob(slangRequest, computeIndex, 0, &computeShaderBlob);
     shader_->computeShader = { computeShaderBlob->getBufferPointer(), computeShaderBlob->getBufferSize() };
+    shader_->computeShader.threadGroupSizeX = (uint32_t)threadGroupSize[0];
+    shader_->computeShader.threadGroupSizeY = (uint32_t)threadGroupSize[1];
+    shader_->computeShader.threadGroupSizeZ = (uint32_t)threadGroupSize[2];
 
     spDestroyCompileRequest(slangRequest);
 

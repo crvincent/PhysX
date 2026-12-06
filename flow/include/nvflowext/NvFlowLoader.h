@@ -144,9 +144,15 @@ static void NvFlowLoaderInitDeviceAPICustom(
 
 static void NvFlowLoaderInitDeviceAPI(NvFlowLoader* ptr, void(*printError)(const char* str, void* userdata), void* userdata, NvFlowContextApi deviceAPI)
 {
+#if defined(__APPLE__)
+    NvFlowLoaderInitDeviceAPICustom(ptr, printError, userdata, deviceAPI,
+        "libnvflow.dylib", "libnvflow.dylib", "libnvflowext.dylib", "libnvflowext.dylib"
+    );
+#else
     NvFlowLoaderInitDeviceAPICustom(ptr, printError, userdata, deviceAPI,
         "nvflow.dll", "libnvflow.so", "nvflowext.dll", "libnvflowext.so"
     );
+#endif
 }
 
 static void NvFlowLoaderInit(NvFlowLoader* ptr, void(*printError)(const char* str, void* userdata), void* userdata)

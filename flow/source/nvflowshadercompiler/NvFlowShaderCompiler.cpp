@@ -40,10 +40,12 @@ int main(int argc, char** argv)
 
     char* writeFilePath = argc > 2 ? NvFlowStringDup(pool, argv[2]) : nullptr;
 
+    const char* dxcPath = argc > 3 ? argv[3] : nullptr;
+
     NvFlowArray<const char*> includeDirs;
-    if (argc > 3)
+    if (argc > 4)
     {
-        for (int i = 3; i < argc; ++i)
+        for (int i = 4; i < argc; ++i)
         {
             includeDirs.pushBack(argv[i]);
         }
@@ -55,17 +57,18 @@ int main(int argc, char** argv)
     NvFlowShaderPreprocessorBuildParams buildParams = {};
     buildParams.readPath = readFilePath;
     buildParams.writePath = writeFilePath;
+    buildParams.dxcPath = dxcPath;
     buildParams.numIncludePaths = includeDirs.size;
     buildParams.includePaths = includeDirs.data;
 
     const char* message = NvFlowStringPrint(pool, "Building %s\n", buildParams.readPath);
     printf("%s", message);
 
-    NvFlowShaderPreprocessorBuildShader(shaderPreproc, &buildParams);
+    bool success = NvFlowShaderPreprocessorBuildShader(shaderPreproc, &buildParams);
 
     NvFlowShaderPreprocessorDestroy(shaderPreproc);
 
     NvFlowStringPoolDestroy(pool);
 
-    return 0;
+    return success ? 0 : 1;
 }

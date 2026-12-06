@@ -29,7 +29,7 @@
 
 #if defined(_WIN32)
 
-#else
+#elif defined(__linux__)
 #include <unistd.h>
 #include <string.h>
 #endif
@@ -86,10 +86,15 @@ void buffer_createBuffer(Context* context, Buffer* ptr, const NvFlowInteropHandl
         externalMemoryBufferCreateInfo.sType = VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_BUFFER_CREATE_INFO_KHR;
 #if defined(_WIN32)
         externalMemoryBufferCreateInfo.handleTypes = VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_WIN32_BIT_KHR;
-#else
+#elif defined(__linux__)
         externalMemoryBufferCreateInfo.handleTypes = VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD_BIT_KHR;
+#else
+        externalMemoryBufferCreateInfo.handleTypes = 0;
 #endif
-        bufCreateInfo.pNext = &externalMemoryBufferCreateInfo;
+        if (externalMemoryBufferCreateInfo.handleTypes)
+        {
+            bufCreateInfo.pNext = &externalMemoryBufferCreateInfo;
+        }
     }
 
     loader->vkCreateBuffer(vulkanDevice, &bufCreateInfo, nullptr, &ptr->bufferVk);
@@ -128,10 +133,15 @@ void buffer_createBuffer(Context* context, Buffer* ptr, const NvFlowInteropHandl
         exportAllocInfo.sType = VK_STRUCTURE_TYPE_EXPORT_MEMORY_ALLOCATE_INFO_KHR;
 #if defined(_WIN32)
         exportAllocInfo.handleTypes = VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_WIN32_BIT_KHR;
-#else
+#elif defined(__linux__)
         exportAllocInfo.handleTypes = VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD_BIT_KHR;
+#else
+        exportAllocInfo.handleTypes = 0;
 #endif
-        bufMemAllocInfo.pNext = &exportAllocInfo;
+        if (exportAllocInfo.handleTypes)
+        {
+            bufMemAllocInfo.pNext = &exportAllocInfo;
+        }
     }
 
 #if defined(_WIN32)
@@ -143,7 +153,7 @@ void buffer_createBuffer(Context* context, Buffer* ptr, const NvFlowInteropHandl
         importAllocInfo.handle = (HANDLE)interopHandle->value;
         bufMemAllocInfo.pNext = &importAllocInfo;
     }
-#else
+#elif defined(__linux__)
     VkImportMemoryFdInfoKHR importAllocInfo = {};
     importAllocInfo.sType = VK_STRUCTURE_TYPE_IMPORT_MEMORY_FD_INFO_KHR;
     importAllocInfo.handleType = VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD_BIT_KHR;
@@ -533,7 +543,7 @@ void device_getBufferExternalHandle(NvFlowContext* context, NvFlowBuffer* buffer
     {
         memcpy(dstHandle, &handle, sizeof(handle));
     }
-#else
+#elif defined(__linux__)
     int fd = 0;
     VkMemoryGetFdInfoKHR handleInfo = {};
     handleInfo.sType = VK_STRUCTURE_TYPE_MEMORY_GET_FD_INFO_KHR;
@@ -547,6 +557,8 @@ void device_getBufferExternalHandle(NvFlowContext* context, NvFlowBuffer* buffer
     {
         memcpy(dstHandle, &fd, sizeof(fd));
     }
+#else
+    memset(dstHandle, 0, dstHandleSize);
 #endif
     if (pBufferSizeInBytes)
     {
@@ -566,7 +578,7 @@ void device_closeBufferExternalHandle(NvFlowContext* context, NvFlowBuffer* buff
 
         CloseHandle(handle);
     }
-#else
+#elif defined(__linux__)
     int fd = 0;
     if (srcHandleSize >= sizeof(fd))
     {
@@ -581,8 +593,10 @@ void getBufferExternalHandle(NvFlowContext* context, NvFlowBuffer* buffer, NvFlo
 {
 #if defined(_WIN32)
     dstHandle->type = eNvFlowInteropHandleType_opaqueWin32;
-#else
+#elif defined(__linux__)
     dstHandle->type = eNvFlowInteropHandleType_opaqueFd;
+#else
+    dstHandle->type = eNvFlowInteropHandleType_unknown;
 #endif
     device_getBufferExternalHandle(context, buffer, &dstHandle->value, sizeof(dstHandle->value), &dstHandle->resourceSizeInBytes);
 }

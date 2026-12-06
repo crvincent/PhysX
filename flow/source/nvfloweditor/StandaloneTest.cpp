@@ -116,9 +116,14 @@ static void logPrint(NvFlowLogLevel level, const char* format, ...)
     va_end(args);
 }
 
-bool flowStandaloneInitInstance(FlowStandaloneInstance* ptr, uint32_t deviceIdx, bool cudaInteropEnabled, uint32_t maxBlocks)
+bool flowStandaloneInitInstance(
+    FlowStandaloneInstance* ptr,
+    uint32_t deviceIdx,
+    bool cudaInteropEnabled,
+    uint32_t maxBlocks,
+    NvFlowContextApi contextApi)
 {
-    NvFlowLoaderInit(&ptr->loader, flowLoaderError, nullptr);
+    NvFlowLoaderInitDeviceAPI(&ptr->loader, flowLoaderError, nullptr, contextApi);
 
     if (!ptr->loader.module_nvflow || !ptr->loader.module_nvflowext)
     {
@@ -162,11 +167,15 @@ bool flowStandaloneInitInstance(FlowStandaloneInstance* ptr, uint32_t deviceIdx,
     return true;
 }
 
-FlowStandaloneInstance* flowStandaloneCreateInstance(uint32_t deviceIdx, bool cudaInteropEnabled, uint32_t maxBlocks)
+FlowStandaloneInstance* flowStandaloneCreateInstance(
+    uint32_t deviceIdx,
+    bool cudaInteropEnabled,
+    uint32_t maxBlocks,
+    NvFlowContextApi contextApi)
 {
     auto ptr = new FlowStandaloneInstance();
 
-    if (!flowStandaloneInitInstance(ptr, deviceIdx, cudaInteropEnabled, maxBlocks))
+    if (!flowStandaloneInitInstance(ptr, deviceIdx, cudaInteropEnabled, maxBlocks, contextApi))
     {
         delete ptr;
         return nullptr;
@@ -463,9 +472,11 @@ void flowStandaloneCloseSemaphoreExternalHandle(FlowStandaloneInstance* ptr, Flo
 
 /// Test
 
-int testStandaloneMode()
+int testStandaloneMode(NvFlowContextApi contextApi)
 {
-    FlowStandaloneInstance* ptr = flowStandaloneCreateInstance(0u, false, 0u);
+    FlowStandaloneInstance* ptr = flowStandaloneCreateInstance(0u, false, 0u, contextApi);
+    if (!ptr)
+        return 1;
 
     NvFlowGridParamsNamed* paramSrcNamed = ptr->loader.gridParamsInterface.createGridParamsNamed("flowUsd");
     NvFlowGridParams* paramSrc = ptr->loader.gridParamsInterface.mapGridParamsNamed(paramSrcNamed);

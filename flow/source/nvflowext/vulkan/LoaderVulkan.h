@@ -50,6 +50,7 @@ struct NvFlowVulkanEnabledInstanceExtensions
     NvFlowBool32 VK_KHR_SURFACE;
     NvFlowBool32 VK_KHR_WIN32_SURFACE;
     NvFlowBool32 VK_KHR_XLIB_SURFACE;
+    NvFlowBool32 VK_MVK_MACOS_SURFACE;
     NvFlowBool32 VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2;
     NvFlowBool32 VK_KHR_EXTERNAL_SEMAPHORE_CAPABILITIES;
     NvFlowBool32 VK_KHR_EXTERNAL_FENCE_CAPABILITIES;
@@ -91,6 +92,8 @@ struct NvFlowVulkanInstanceLoader
     // Instance surface
 #if defined(_WIN32)
     NV_FLOW_VK_LOADER_PTR(vkCreateWin32SurfaceKHR);
+#elif defined(__APPLE__)
+    NV_FLOW_VK_LOADER_PTR(vkCreateMacOSSurfaceMVK);
 #else
     NV_FLOW_VK_LOADER_PTR(vkCreateXlibSurfaceKHR);
 #endif
@@ -186,7 +189,7 @@ struct NvFlowVulkanDeviceLoader
 #if defined(_WIN32)
     NV_FLOW_VK_LOADER_PTR(vkGetMemoryWin32HandleKHR);
     NV_FLOW_VK_LOADER_PTR(vkGetSemaphoreWin32HandleKHR);
-#else
+#elif defined(__linux__)
     NV_FLOW_VK_LOADER_PTR(vkGetMemoryFdKHR);
     NV_FLOW_VK_LOADER_PTR(vkGetSemaphoreFdKHR);
 #endif
@@ -226,6 +229,8 @@ NV_FLOW_INLINE void NvFlowVulkanLoader_instance(NvFlowVulkanInstanceLoader* ptr,
     // surface extensions
 #if defined(_WIN32)
     NV_FLOW_VK_LOADER_INSTANCE(vkCreateWin32SurfaceKHR);
+#elif defined(__APPLE__)
+    NV_FLOW_VK_LOADER_INSTANCE(vkCreateMacOSSurfaceMVK);
 #else
     NV_FLOW_VK_LOADER_INSTANCE(vkCreateXlibSurfaceKHR);
 #endif
@@ -319,7 +324,7 @@ NV_FLOW_INLINE void NvFlowVulkanLoader_device(NvFlowVulkanDeviceLoader* ptr, VkD
 #if defined(_WIN32)
     NV_FLOW_VK_LOADER_DEVICE(vkGetMemoryWin32HandleKHR);
     NV_FLOW_VK_LOADER_DEVICE(vkGetSemaphoreWin32HandleKHR);
-#else
+#elif defined(__linux__)
     NV_FLOW_VK_LOADER_DEVICE(vkGetMemoryFdKHR);
     NV_FLOW_VK_LOADER_DEVICE(vkGetSemaphoreFdKHR);
 #endif

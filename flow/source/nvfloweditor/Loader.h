@@ -31,6 +31,8 @@
 
 #if defined(_WIN32)
 #define GLFW_EXPOSE_NATIVE_WIN32
+#elif defined(__APPLE__)
+#define GLFW_EXPOSE_NATIVE_COCOA
 #else
 #define GLFW_EXPOSE_NATIVE_X11
 #endif
@@ -64,6 +66,8 @@ struct GlfwLoader
     GLFW_PTR(glfwSetScrollCallback);
 #if defined(_WIN32)
     GLFW_PTR(glfwGetWin32Window);
+#elif defined(__APPLE__)
+    GLFW_PTR(glfwGetCocoaWindow);
 #else
     GLFW_PTR(glfwGetX11Display);
     GLFW_PTR(glfwGetX11Window);
@@ -84,8 +88,10 @@ inline void* GlfwLoader_loadFunction(GlfwLoader* ptr, const char* name)
 
 inline void GlfwLoader_init(GlfwLoader* ptr)
 {
-#if defined(__aarch64__)
-    ptr->module = NvFlowLoadLibrary("glfw3.dll", "libglfw_aarch64.so.3.3");
+#if defined(__APPLE__)
+    ptr->module = NvFlowLoadLibrary("libglfw.3.dylib", "libglfw.3.dylib");
+#elif defined(__aarch64__)
+    ptr->module = NvFlowLoadLibrary("glfw3.dll", "libglfw.so.3");
 #else
     ptr->module = NvFlowLoadLibrary("glfw3.dll", "libglfw.so.3");
 #endif
@@ -105,6 +111,8 @@ inline void GlfwLoader_init(GlfwLoader* ptr)
     GLFW_PTR_LOAD(glfwSetScrollCallback);
 #if defined(_WIN32)
     GLFW_PTR_LOAD(glfwGetWin32Window);
+#elif defined(__APPLE__)
+    GLFW_PTR_LOAD(glfwGetCocoaWindow);
 #else
     GLFW_PTR_LOAD(glfwGetX11Display);
     GLFW_PTR_LOAD(glfwGetX11Window);

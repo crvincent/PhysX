@@ -185,7 +185,7 @@ namespace NvFlowVulkan
         DeviceQueue* deviceQueue = nullptr;
 
 #if defined(_WIN32)
-#else
+#elif defined(__linux__)
         void* moduleX11 = nullptr;
         decltype(&XGetWindowAttributes) getWindowAttrib = nullptr;
 #endif

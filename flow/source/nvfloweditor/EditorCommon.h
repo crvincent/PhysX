@@ -268,6 +268,11 @@ struct App
     AppTimer flowTimerCPU = {};
     AppTimer imguiTimerCPU = {};
     AppTimer presentTimerCPU = {};
+    AppTimer frameTimerCPU = {};
+    float frameRate = 0.f;
+    float frameRateAverage = 0.f;
+    float frameTimeAccum = 0.f;
+    NvFlowUint frameTimeCount = 0u;
 };
 
 int editorGlfw_init(App* ptr);
