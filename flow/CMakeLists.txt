@@ -375,8 +375,6 @@ nvflow_add_shared_library(
 target_include_directories(nvflowext PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include/nvflowext/shaders"
 )
-add_dependencies(nvflowext nvflow_rtx)
-
 nvflow_add_shared_library(
     nvflowext_rtx
     "${CMAKE_CURRENT_SOURCE_DIR}/source/nvflowext"
@@ -386,7 +384,6 @@ nvflow_add_shared_library(
 target_include_directories(nvflowext_rtx PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include/nvflowext/shaders"
 )
-add_dependencies(nvflowext_rtx nvflowext)
 
 if(NOT WIN32)
     foreach(target IN ITEMS nvflow nvflow_rtx nvflowext nvflowext_rtx nvfloweditor)
